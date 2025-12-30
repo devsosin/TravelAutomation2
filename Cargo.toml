@@ -1,0 +1,15 @@
+[package]
+name = "automation2"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+crawler = { workspace = true }
+repository = { workspace = true }
+
+tokio = { version = "1.48.0", features = ["full"] }
+
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
+
+chrono = "0.4.42"
