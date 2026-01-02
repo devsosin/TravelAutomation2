@@ -1,9 +1,12 @@
+use std::time::Duration;
+
 use crawler::naver_blog::NaverBlogCralwer;
 use repository::{
     article::{ArticleRepository, ArticleRepositoryImpl, model::NewArticleDetail},
     config::DatabaseServerConfig,
     crawl::CrawlCheckRepositoryImpl,
 };
+use tokio::time::sleep;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 #[tokio::main]
@@ -36,8 +39,16 @@ async fn main() {
                 .await
                 .unwrap();
 
-            let new_article_detail = NewArticleDetail::new(article.id.unwrap(), &post);
+            let new_article_detail = NewArticleDetail::new(
+                article.id.unwrap(),
+                post.get_content(),
+                &post.get_hashtags().join(","),
+                post.get_likes() as _,
+                post.get_comments() as _,
+            );
             article_repo.save_detail(new_article_detail).await.ok();
+
+            sleep(Duration::from_millis(500)).await
         }
 
         if let Some(article) = articles.last() {
