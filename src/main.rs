@@ -1,3 +1,5 @@
+mod quality;
+
 use std::time::Duration;
 
 use crawler::naver_blog::NaverBlogCralwer;
@@ -8,6 +10,17 @@ use repository::{
 };
 use tokio::time::sleep;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+use crate::quality::calculate_quality;
+
+struct Post {
+    query: String,
+    title: String,
+    content: String,
+    hashtags: Vec<String>,
+    likes: i32,
+    comments: i32,
+}
 
 #[tokio::main]
 async fn main() {
@@ -28,7 +41,7 @@ async fn main() {
     let crawl_checker_repo = CrawlCheckRepositoryImpl::new(pool.clone());
 
     loop {
-        let articles = article_repo.find_related_but_no_detail().await.unwrap();
+        let articles = article_repo.find_no_detail().await.unwrap();
 
         for article in articles.iter() {
             let post = blog_crawler
@@ -40,13 +53,26 @@ async fn main() {
                 .unwrap();
 
             let new_article_detail = NewArticleDetail::new(
-                article.id.unwrap(),
+                article.id,
                 post.get_content(),
                 &post.get_hashtags().join(","),
                 post.get_likes() as _,
                 post.get_comments() as _,
             );
+
+            let post = Post {
+                query: article.query.clone(),
+                title: article.title.as_ref().unwrap().clone(),
+                content: post.get_content().into(),
+                hashtags: post.get_hashtags().clone(),
+                likes: post.get_likes() as _,
+                comments: post.get_comments() as _,
+            };
+
             article_repo.save_detail(new_article_detail).await.ok();
+            let quality = calculate_quality(post);
+            article_repo.save_quality(article.id, quality).await.ok();
+            article_repo.update_article(article.id).await.ok();
 
             sleep(Duration::from_millis(500)).await
         }
