@@ -71,8 +71,7 @@ async fn main() {
 
             article_repo.save_detail(new_article_detail).await.ok();
             let quality = calculate_quality(post);
-            article_repo.save_quality(article.id, quality).await.ok();
-            article_repo.update_article(article.id).await.ok();
+            article_repo.update_article(article.id, quality).await.ok();
 
             sleep(Duration::from_millis(500)).await
         }
